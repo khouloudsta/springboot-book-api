@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Implements book retrieval, creation, update, and deletion.
@@ -11,6 +12,7 @@ import org.springframework.data.domain.Pageable;
  * NoSuchElementException when a requested book or referenced author is missing.
  */
 @Service
+@Transactional(readOnly = true)
 public class BookService {
     private final AuthorRepository authorRepo;
     private final BookRepository repo;
@@ -42,6 +44,7 @@ public class BookService {
      * @return the saved book
      * @throws NoSuchElementException if the supplied author does not exist
      */
+    @Transactional
     public Book create(@Valid BookRequest request) {
         Author author = null;
 
@@ -62,6 +65,7 @@ public class BookService {
      * @param id identifier of the book to delete
      * @throws NoSuchElementException if the book does not exist
      */
+    @Transactional
     public void delete(Long id) {
         Book book = getById(id);
         repo.delete(book);
@@ -75,6 +79,7 @@ public class BookService {
      * @return the saved book
      * @throws NoSuchElementException if the book or supplied author does not exist
      */
+    @Transactional
     public Book update(Long id, BookRequest request) {
         Book existingBook = repo.findById(id)
                 .orElseThrow(

@@ -17,6 +17,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -38,6 +41,12 @@ class BookIntegrationTest {
 
     @Autowired
     private BookRepository bookRepository;
+
+    @Autowired
+    private BookService bookService;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     /**
      * Verifies that a book created through the API is persisted in PostgreSQL
@@ -170,5 +179,40 @@ class BookIntegrationTest {
                 expectedTitles.get(1),
                 ((Map<?, ?>) secondContent.get(0)).get("title")
         );
+    }
+
+    /**
+     * Verifies that book deletion participates in an existing transaction
+     * and is rolled back when that transaction fails.
+     */
+    @Test
+    void delete_isRolledBack_whenTransactionFails() {
+        // Save the book before starting the transaction under test.
+        Book book = bookRepository.save(
+                new Book("Rollback Test " + UUID.randomUUID(), null)
+        );
+        Long bookId = book.getId();
+
+        TransactionTemplate transaction =
+                new TransactionTemplate(transactionManager);
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> transaction.executeWithoutResult(status -> {
+                    bookService.delete(bookId);
+
+                    // Send the deletion to PostgreSQL before triggering failure.
+                    bookRepository.flush();
+
+                    assertFalse(bookRepository.existsById(bookId));
+
+                    throw new IllegalStateException("Simulated failure");
+                })
+        );
+
+        assertEquals("Simulated failure", exception.getMessage());
+
+        // After rollback, the deleted book must exist again.
+        assertTrue(bookRepository.existsById(bookId));
     }
 }
