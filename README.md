@@ -163,6 +163,49 @@ Hibernate validates the schema using `spring.jpa.hibernate.ddl-auto=validate`.
 | GET | /api/authors | List authors | 200 |
 | POST | /api/authors | Create an author | 200 |
 
+### Book search and sorting
+
+The book list supports title filtering, pagination, and sorting:
+
+```http
+GET /api/books?title=clean&page=0&size=10&sort=title,asc
+```
+
+- Title filtering is case-insensitive.
+- Page numbering starts at `0`.
+- Supported sort fields: `id` and `title`.
+- Sort directions: `asc` and `desc`.
+
+### Invalid request parameters
+
+Unsupported sort fields return `400 Bad Request`:
+
+```http
+GET /api/books?sort=unknownField,asc
+```
+
+```json
+{
+  "error": "Invalid sort field. Allowed fields: id, title",
+  "status": 400
+}
+```
+
+Non-numeric book identifiers also return `400 Bad Request`:
+
+```http
+GET /api/books/abc
+```
+
+```json
+{
+  "error": "Invalid value for parameter: id",
+  "status": 400
+}
+```
+
+A numeric book identifier that does not exist returns `404 Not Found`.
+
 ### Search, pagination and sorting
 
 ```http
