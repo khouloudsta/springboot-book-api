@@ -11,6 +11,7 @@ import java.util.NoSuchElementException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import java.util.LinkedHashMap;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * Converts application exceptions into structured JSON error responses.
@@ -82,6 +83,19 @@ public class ApiExceptionHandler {
     ) {
         return ResponseEntity.badRequest().body(Map.of(
                 "error", ex.getMessage(),
+                "status", 400
+        ));
+    }
+
+    /**
+     * Returns HTTP 400 when a request parameter has an incompatible type.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex
+    ) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "error", "Invalid value for parameter: " + ex.getName(),
                 "status", 400
         ));
     }

@@ -157,4 +157,19 @@ class BookControllerTest {
 
         verifyNoInteractions(bookService);
     }
+
+    /**
+     * Rejects non-numeric book identifiers before calling the service.
+     */
+    @Test
+    void getById_returns400_whenIdIsNotNumeric() throws Exception {
+        mockMvc.perform(get("/api/books/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value(
+                        "Invalid value for parameter: id"
+                ));
+
+        verifyNoInteractions(bookService);
+    }
 }
