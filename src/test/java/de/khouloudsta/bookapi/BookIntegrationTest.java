@@ -215,4 +215,71 @@ class BookIntegrationTest {
         // After rollback, the deleted book must exist again.
         assertTrue(bookRepository.existsById(bookId));
     }
+
+    /**
+     * Verifies ISBN persistence and rejects duplicate ISBN values.
+     */
+    @Test
+    void create_persistsIsbnAndRejectsDuplicate() {
+        String isbn = "9780132350884";
+        Long createdBookId = null;
+
+        try {
+            ResponseEntity<Map> firstResponse = restTemplate.postForEntity(
+                    "/api/books",
+                    Map.of(
+                            "title", "Clean Code",
+                            "isbn", isbn
+                    ),
+                    Map.class
+            );
+
+            assertEquals(HttpStatus.OK, firstResponse.getStatusCode());
+
+            Map<?, ?> firstBody = firstResponse.getBody();
+            assertNotNull(firstBody);
+            assertNotNull(firstBody.get("id"));
+
+            createdBookId = ((Number) firstBody.get("id")).longValue();
+
+            assertEquals(isbn, firstBody.get("isbn"));
+
+            Book persistedBook = bookRepository.findById(createdBookId)
+                    .orElseThrow();
+
+            assertEquals(isbn, persistedBook.getIsbn());
+
+            ResponseEntity<Map> duplicateResponse =
+                    restTemplate.postForEntity(
+                            "/api/books",
+                            Map.of(
+                                    "title", "Duplicate ISBN Book",
+                                    "isbn", isbn
+                            ),
+                            Map.class
+                    );
+
+            assertEquals(
+                    HttpStatus.CONFLICT,
+                    duplicateResponse.getStatusCode()
+            );
+
+            Map<?, ?> errorBody = duplicateResponse.getBody();
+            assertNotNull(errorBody);
+            assertEquals("ISBN already exists", errorBody.get("error"));
+            assertEquals(409, ((Number) errorBody.get("status")).intValue());
+
+            // The rejected request must not replace the original book.
+            Book originalBook = bookRepository.findById(createdBookId)
+                    .orElseThrow();
+
+            assertEquals("Clean Code", originalBook.getTitle());
+            assertEquals(isbn, originalBook.getIsbn());
+        } finally {
+            // Release the ISBN so other tests can reuse it.
+            if (createdBookId != null) {
+                bookRepository.deleteById(createdBookId);
+            }
+        }
+    }
 }

@@ -285,6 +285,25 @@ Content-Type: application/json
   "title": "Clean Code Updated",
   "authorId": 1
 }
+
+### Optional ISBN-13
+
+Books can include an optional ISBN:
+
+```json
+{
+  "title": "Clean Code",
+  "isbn": "9780132350884"
+}
+```
+
+- ISBN values must contain exactly 13 digits without separators.
+- The ISBN-13 check digit is validated.
+- Invalid ISBN values return `400 Bad Request`.
+- Duplicate ISBN values return `409 Conflict`.
+- Omitting `isbn` or setting it to `null` in a PUT request clears it.
+- Flyway migration `V2__add_isbn_to_books.sql` adds the column
+  and its unique constraint.
 ```
 
 For PUT requests, omitting `authorId` or setting it to `null`

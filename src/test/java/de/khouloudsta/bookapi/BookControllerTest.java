@@ -172,4 +172,26 @@ class BookControllerTest {
 
         verifyNoInteractions(bookService);
     }
+
+    /**
+     * Rejects ISBN values with an invalid check digit.
+     */
+    @Test
+    void create_returns400_whenIsbnCheckDigitIsInvalid() throws Exception {
+        mockMvc.perform(post("/api/books")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "title": "Clean Code",
+                              "isbn": "9780132350885"
+                            }
+                            """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.isbn")
+                        .value("ISBN must be a valid ISBN-13"));
+
+        verifyNoInteractions(bookService);
+    }
+
+
 }

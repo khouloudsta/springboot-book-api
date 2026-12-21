@@ -19,6 +19,10 @@ public class Book {
     @NotBlank(message = "Title cannot be empty")
     private String title;
 
+    /** Optional ISBN-13 stored without separators. */
+    @Column(name = "isbn", length = 13)
+    private String isbn;
+
     @ManyToOne
     @JoinColumn(name = "author_id")
     private Author author;
@@ -53,5 +57,13 @@ public class Book {
 
     public void setAuthor(Author author) {
         this.author = author;
+    }
+
+    public String getIsbn() {
+        return isbn;
+    }
+
+    public void setIsbn(String isbn) {
+        this.isbn = isbn;
     }
 }

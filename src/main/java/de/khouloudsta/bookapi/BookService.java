@@ -56,6 +56,7 @@ public class BookService {
         }
 
         Book book = new Book(request.getTitle(), author);
+        book.setIsbn(request.getIsbn());
 
         return repo.save(book);
     }
@@ -97,7 +98,7 @@ public class BookService {
 
         existingBook.setTitle(request.getTitle());
         existingBook.setAuthor(author);
-
+        existingBook.setIsbn(request.getIsbn());
         return repo.save(existingBook);
     }
 

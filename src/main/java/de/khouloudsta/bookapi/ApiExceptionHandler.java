@@ -12,6 +12,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import java.util.LinkedHashMap;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.hibernate.exception.ConstraintViolationException;
+
 
 /**
  * Converts application exceptions into structured JSON error responses.
@@ -98,5 +101,33 @@ public class ApiExceptionHandler {
                 "error", "Invalid value for parameter: " + ex.getName(),
                 "status", 400
         ));
+    }
+
+    /**
+     * Returns HTTP 409 for duplicate ISBN values.
+     * Other integrity violations use the generic HTTP 500 response.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex
+    ) {
+        Throwable cause = ex;
+
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation
+                    && "uk_books_isbn".equalsIgnoreCase(
+                    violation.getConstraintName()
+            )) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of(
+                                "error", "ISBN already exists",
+                                "status", 409
+                        ));
+            }
+
+            cause = cause.getCause();
+        }
+
+        return handleOtherErrors(ex);
     }
 }

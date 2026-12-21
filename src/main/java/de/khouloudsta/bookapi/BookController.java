@@ -105,7 +105,8 @@ public class BookController {
         return new BookResponse(
                 book.getId(),
                 book.getTitle(),
-                authorName
+                authorName,
+                book.getIsbn()
         );
     }
 

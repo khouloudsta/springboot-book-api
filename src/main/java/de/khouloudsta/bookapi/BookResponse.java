@@ -1,18 +1,26 @@
 package de.khouloudsta.bookapi;
 
 /**
- * Response DTO exposing a book identifier, title, and author name.
- * The author name is null when the book has no author.
+ * Response DTO exposing a book identifier, title, author name, and ISBN.
+ * The author name and ISBN may be null.
  */
 public class BookResponse {
-    private Long id;
-    private String title;
-    private String authorName;
 
-    public BookResponse(Long id, String title, String authorName) {
+    private final Long id;
+    private final String title;
+    private final String authorName;
+    private final String isbn;
+
+    public BookResponse(
+            Long id,
+            String title,
+            String authorName,
+            String isbn
+    ) {
         this.id = id;
         this.title = title;
         this.authorName = authorName;
+        this.isbn = isbn;
     }
 
     public Long getId() {
@@ -25,5 +33,9 @@ public class BookResponse {
 
     public String getAuthorName() {
         return authorName;
+    }
+
+    public String getIsbn() {
+        return isbn;
     }
 }
