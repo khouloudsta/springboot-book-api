@@ -72,4 +72,17 @@ public class ApiExceptionHandler {
                 "status", 400
         ));
     }
+
+    /**
+     * Returns HTTP 400 when an unsupported sort field is requested.
+     */
+    @ExceptionHandler(InvalidSortException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidSort(
+            InvalidSortException ex
+    ) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "error", ex.getMessage(),
+                "status", 400
+        ));
+    }
 }

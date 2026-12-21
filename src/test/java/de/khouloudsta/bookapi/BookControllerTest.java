@@ -141,4 +141,20 @@ class BookControllerTest {
                 pageable.getSort()
         );
     }
+
+    /**
+     * Rejects unsupported sort fields before calling the service.
+     */
+    @Test
+    void getAll_returns400_whenSortFieldIsInvalid() throws Exception {
+        mockMvc.perform(get("/api/books")
+                        .param("sort", "unknownField,asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value(
+                        "Invalid sort field. Allowed fields: id, title"
+                ));
+
+        verifyNoInteractions(bookService);
+    }
 }

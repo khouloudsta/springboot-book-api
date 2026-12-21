@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import java.util.Set;
 
 /**
  * Handles book CRUD requests at /api/books.
@@ -39,7 +40,14 @@ public class BookController {
     public Page<BookResponse> getAll(
             @RequestParam(required = false) String title,
             @PageableDefault(size = 20, sort = "id") Pageable pageable
-    ) {
+    )
+    {
+        // Reject unsupported sort fields before querying the database.
+        pageable.getSort().forEach(order -> {
+            if (!ALLOWED_SORT_FIELDS.contains(order.getProperty())) {
+                throw new InvalidSortException();
+            }
+        });
         return service.search(title, pageable)
                 .map(this::toResponse);
     }
@@ -100,4 +108,7 @@ public class BookController {
                 authorName
         );
     }
+
+    private static final Set<String> ALLOWED_SORT_FIELDS =
+            Set.of("id", "title");
 }
