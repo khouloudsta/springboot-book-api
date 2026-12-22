@@ -22,6 +22,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpHeaders;
+
 /**
  * Tests book persistence, retrieval, title filtering, pagination, and sorting
  * through real HTTP requests.
@@ -280,6 +284,153 @@ class BookIntegrationTest {
             if (createdBookId != null) {
                 bookRepository.deleteById(createdBookId);
             }
+        }
+    }
+
+    /**
+     * Verifies that updating a book replaces its ISBN in PostgreSQL.
+     */
+    @Test
+    void update_replacesIsbn() {
+        Book book = new Book("ISBN Update Test", null);
+        book.setIsbn("9780132350884");
+
+        Long bookId = bookRepository.save(book).getId();
+
+        try {
+            String newIsbn = "9780134685991";
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(
+                    org.springframework.http.MediaType.APPLICATION_JSON
+            );
+
+            HttpEntity<Map<String, String>> request = new HttpEntity<>(
+                    Map.of(
+                            "title", "Updated Book",
+                            "isbn", newIsbn
+                    ),
+                    headers
+            );
+
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    "/api/books/" + bookId,
+                    HttpMethod.PUT,
+                    request,
+                    Map.class
+            );
+
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+
+            Map<?, ?> body = response.getBody();
+            assertNotNull(body);
+            assertEquals(newIsbn, body.get("isbn"));
+            assertEquals("Updated Book", body.get("title"));
+
+            Book updatedBook = bookRepository.findById(bookId)
+                    .orElseThrow();
+
+            assertEquals(newIsbn, updatedBook.getIsbn());
+            assertEquals("Updated Book", updatedBook.getTitle());
+        } finally {
+            bookRepository.deleteById(bookId);
+        }
+    }
+
+    /**
+     * Verifies that omitting ISBN on update clears the stored value.
+     */
+    @Test
+    void update_withoutIsbn_clearsExistingIsbn() {
+        Book book = new Book("ISBN Removal Test", null);
+        book.setIsbn("9780132350884");
+
+        Long bookId = bookRepository.save(book).getId();
+
+        try {
+            HttpEntity<Map<String, String>> request = new HttpEntity<>(
+                    Map.of("title", "Book Without ISBN")
+            );
+
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    "/api/books/" + bookId,
+                    HttpMethod.PUT,
+                    request,
+                    Map.class
+            );
+
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+
+            Map<?, ?> body = response.getBody();
+            assertNotNull(body);
+            assertTrue(body.containsKey("isbn"));
+            assertNull(body.get("isbn"));
+
+            Book updatedBook = bookRepository.findById(bookId)
+                    .orElseThrow();
+
+            assertNull(updatedBook.getIsbn());
+            assertEquals("Book Without ISBN", updatedBook.getTitle());
+        } finally {
+            bookRepository.deleteById(bookId);
+        }
+    }
+
+    /**
+     * Verifies that a duplicate ISBN update is rejected
+     * without changing either stored book.
+     */
+    @Test
+    void update_withDuplicateIsbn_preservesExistingData() {
+        Book first = new Book("First Book", null);
+        first.setIsbn("9780132350884");
+
+        Book second = new Book("Second Book", null);
+        second.setIsbn("9780134685991");
+
+        Long firstId = bookRepository.save(first).getId();
+
+        try {
+            Long secondId = bookRepository.save(second).getId();
+
+            try {
+                HttpEntity<Map<String, String>> request = new HttpEntity<>(
+                        Map.of(
+                                "title", "Changed Title",
+                                "isbn", first.getIsbn()
+                        )
+                );
+
+                ResponseEntity<Map> response = restTemplate.exchange(
+                        "/api/books/" + secondId,
+                        HttpMethod.PUT,
+                        request,
+                        Map.class
+                );
+
+                assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+
+                Map<?, ?> body = response.getBody();
+                assertNotNull(body);
+                assertEquals("ISBN already exists", body.get("error"));
+                assertEquals(409, ((Number) body.get("status")).intValue());
+
+                Book unchangedSecond = bookRepository.findById(secondId)
+                        .orElseThrow();
+
+                assertEquals("Second Book", unchangedSecond.getTitle());
+                assertEquals("9780134685991", unchangedSecond.getIsbn());
+
+                Book unchangedFirst = bookRepository.findById(firstId)
+                        .orElseThrow();
+
+                assertEquals("First Book", unchangedFirst.getTitle());
+                assertEquals("9780132350884", unchangedFirst.getIsbn());
+            } finally {
+                bookRepository.deleteById(secondId);
+            }
+        } finally {
+            bookRepository.deleteById(firstId);
         }
     }
 }
